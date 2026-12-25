@@ -1,0 +1,68 @@
+@startuml
+hide footbox
+skinparam dpi 125
+skinparam shadowing false
+skinparam defaultFontColor #153650
+skinparam sequence {
+ ParticipantBackgroundColor #E6F2FC
+ ParticipantBorderColor #215882
+ ParticipantFontStyle bold
+ ArrowColor #24577D
+ LifeLineBorderColor #7595AE
+ GroupBorderColor #5081A0
+ GroupBackgroundColor #E3EFF9
+ DividerBackgroundColor #DCEFFA
+ DividerBorderColor #93B6D1
+}
+title Офлайн-выполнение задачи и синхронизация прогресса
+actor Студент as S
+box "Мобильное устройство" #F4F9FD
+boundary "Мобильное приложение" as M
+database "SQLite" as L
+control "Фоновая синхронизация" as B
+end box
+participant "REST API" as A
+database "PostgreSQL" as D
+== 1. Работа с загруженным чек-листом ==
+S -> M : Открыть чек-лист
+M -> L : Прочитать задачи и инструкции
+L --> M : Локальные данные
+M --> S : Показать чек-лист
+S -> M : Отметить задачу выполненной
+M -> L : В одной транзакции обновить local_tasks\nи добавить запись в sync_queue
+L --> M : Изменения сохранены
+M --> S : Показать отметку без ожидания сети
+M ->> B : Запланировать отправку
+== 2. Отправка в фоновом режиме ==
+opt Нет соединения
+ B -> B : Дождаться восстановления сети
+end
+loop Для каждой готовой к отправке операции
+ B -> L : Прочитать запись очереди
+ L --> B : operation_id, task_id,\nbase_revision, completed_at
+ B -> A : PATCH /tasks/{id} · HTTPS\nОтправить отметку и версию
+ A -> A : Проверить права на задачу
+ A -> D : Проверить operation_id и версию задачи\nв транзакции с блокировкой строки
+ alt Операция уже выполнена
+  D --> A : Текущее состояние без повторной записи
+ else Новая операция и base_revision = revision
+  D -> D : Обновить checklist_items, увеличить revision,\nзаписать operation_id в sync_events
+  D --> A : Подтверждение после фиксации
+ else Версия устарела
+  D --> A : Текущая версия без изменений
+ end
+ == 3. Обработка результата ==
+ alt Успех или подтверждённый повтор
+  A --> B : 200 · Состояние задачи и revision
+  B -> L : Обновить server_revision и удалить\nтолько подтверждённую операцию
+  B ->> M : Обновить статус синхронизации
+ else Конфликт версий
+  A --> B : 409 · Серверная версия задачи
+  B -> L : Сохранить отметку в очереди,\nзафиксировать конфликт в last_error
+  B ->> M : Предложить выбор версии
+ else Тайм-аут или временная ошибка
+  B -> L : Увеличить retry_count, задать next_retry_at
+  B -> B : Запланировать повтор с тем же operation_id
+ end
+end
+@enduml

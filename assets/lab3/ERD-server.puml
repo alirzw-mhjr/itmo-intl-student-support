@@ -1,0 +1,121 @@
+@startuml
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam nodesep 44
+skinparam ranksep 48
+skinparam classHeaderBackgroundColor #164B77
+skinparam classFontColor #073F70
+skinparam dpi 125
+skinparam classFontStyle bold
+skinparam classBackgroundColor #F2F8FD
+skinparam classBorderColor #376586
+skinparam ArrowColor #224867
+skinparam classAttributeIconSize 0
+title Серверная база данных  •  PostgreSQL
+enum role_enum <<ENUM>> #E4F6EE {
+ STUDENT
+ EDITOR
+ ADMIN
+}
+enum visa_status_enum <<ENUM>> #E4F6EE {
+ VISA_REQUIRED
+ VISA_FREE
+}
+enum housing_type_enum <<ENUM>> #E4F6EE {
+ DORMITORY
+ PRIVATE_APARTMENT
+ HOTEL
+ OTHER
+}
+entity "Пользователь • users" as U {
+ *  id : INTEGER [PK]
+ --
+ *  role : role_enum
+ *  email : text [UQ]
+}
+entity "Профиль • student_profiles" as P {
+ *  user_id : INTEGER [PK, FK]
+ --
+ *  citizenship : text
+ *  visa_status : visa_status_enum
+ *  housing_type : housing_type_enum
+ *  arrival_date : date
+ *  stay_days : int
+}
+entity "Чек-лист • checklists" as C {
+ *  id : INTEGER [PK]
+ --
+ *  user_id : INTEGER [FK]
+ *  created_at : timestamptz
+}
+entity "Задача • checklist_items" as I {
+ *  id : INTEGER [PK]
+ --
+ *  checklist_id : INTEGER [FK]
+ *  rule_id : INTEGER [FK]
+ *  due_date : date
+ completed_at : timestamptz
+ *  updated_at : timestamptz
+ *  revision : int
+}
+entity "Правило • rules" as G {
+ *  id : INTEGER [PK]
+ --
+ *  template_id : INTEGER [FK]
+ *  criteria : jsonb
+ *  deadline_policy : jsonb
+ *  valid_from : date
+ valid_until : date
+}
+entity "Шаблон • task_templates" as T {
+ *  id : INTEGER [PK]
+ --
+ *  instruction_id : INTEGER [FK]
+ *  title : text
+}
+entity "Инструкция • instructions" as D {
+ *  id : INTEGER [PK]
+ --
+ *  code : text [UQ]
+}
+entity "Версия • content_versions" as V {
+ *  id : INTEGER [PK]
+ --
+ *  instruction_id : INTEGER [FK]
+ *  author_id : INTEGER [FK]
+ *  version_no : int
+ *  body : text
+ published_at : timestamptz
+ --
+ UQ (instruction_id, version_no)
+}
+entity "Журнал • audit_log" as A {
+ *  id : INTEGER [PK]
+ --
+ *  actor_id : INTEGER [FK]
+ *  action : text
+ *  details : jsonb
+ *  created_at : timestamptz
+}
+entity "Синхронизация • sync_events" as S {
+ *  operation_id : INTEGER [PK]
+ --
+ *  item_id : INTEGER [FK]
+ *  applied_at : timestamptz
+}
+U .left.> role_enum
+P .up.> visa_status_enum
+P .up.> housing_type_enum
+U ||--o| P
+P ||--o{ C
+C ||--o{ I
+G ||-ri-o{ I
+T ||--o{ G
+D ||--o{ T
+D ||-ri-o{ V
+U ||--o{ V
+U ||--o{ A
+I ||--o{ S
+caption PK — первичный ключ     FK — внешний ключ     UQ — уникальность     *  — обязательное поле
+@enduml

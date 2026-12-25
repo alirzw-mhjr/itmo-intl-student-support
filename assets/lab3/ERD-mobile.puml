@@ -1,0 +1,83 @@
+@startuml
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam nodesep 52
+skinparam ranksep 48
+skinparam classFontColor #073F70
+skinparam dpi 145
+skinparam classFontStyle bold
+skinparam classBackgroundColor #F2F8FD
+skinparam classBorderColor #376586
+skinparam ArrowColor #224867
+skinparam classAttributeIconSize 0
+title Локальная база данных мобильного приложения  •  SQLite
+' Идентификаторы загруженных объектов — целые числа, полученные с сервера.
+' Даты и время — ISO 8601. Для меток времени используется UTC.
+entity "Пользователь • local_users" as U {
+ * id : INTEGER [PK]
+ --
+ * locale : TEXT
+ * time_zone : TEXT
+}
+entity "Синхронизация • sync_metadata" as M {
+ * user_id : INTEGER [PK, FK]
+ --
+ last_success_at : TEXT
+ last_attempt_at : TEXT
+ sync_cursor : TEXT
+}
+entity "Чек-лист • local_checklists" as C {
+ * id : INTEGER [PK]
+ --
+ * user_id : INTEGER [FK]
+ * created_at : TEXT
+ * downloaded_at : TEXT
+}
+entity "Инструкция • local_instructions" as D {
+ * id : INTEGER [PK]
+ --
+ * version_no : INTEGER
+ * body : TEXT
+ * downloaded_at : TEXT
+}
+entity "Задача • local_tasks" as T {
+ * id : INTEGER [PK]
+ --
+ * checklist_id : INTEGER [FK]
+ * instruction_id : INTEGER [FK]
+ * title : TEXT
+ * due_date : TEXT
+ completed_at : TEXT
+ * updated_at : TEXT
+ * server_revision : INTEGER
+}
+entity "Напоминание • reminders" as R {
+ * id : INTEGER [PK]
+ --
+ * task_id : INTEGER [FK]
+ * notify_at : TEXT
+ * enabled : INTEGER
+ * notification_id : INTEGER [UQ]
+}
+' Операция создаётся в одной транзакции с отметкой задачи.
+' При повторной отправке сохраняется operation_id для sync_events на сервере.
+entity "Очередь отправки • sync_queue" as Q {
+ * operation_id : INTEGER [PK]
+ --
+ * task_id : INTEGER [FK]
+ * base_revision : INTEGER
+ completed_at : TEXT
+ * queued_at : TEXT
+ * retry_count : INTEGER
+ next_retry_at : TEXT
+ last_error : TEXT
+}
+U ||-ri-o| M
+U ||--o{ C
+C ||--o{ T
+D ||-ri-o{ T
+T ||--o{ R
+T ||--o{ Q
+caption PK — первичный ключ     FK — внешний ключ     UQ — уникальность     * — обязательное поле
+@enduml
