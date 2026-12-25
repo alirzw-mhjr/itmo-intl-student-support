@@ -1,0 +1,287 @@
+<?xml version='1.0' encoding='utf-8'?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs" targetNamespace="urn:itmo:tobe">
+  <collaboration id="Collab">
+    <participant id="Pool" name="Сопровождение иностранного студента ИТМО • TO-BE" processRef="Student" />
+  </collaboration>
+  <process id="Student" isExecutable="false">
+    <startEvent id="Start" name="Зачисление в ИТМО">
+      <outgoing>Start_Profile</outgoing>
+    </startEvent>
+    <userTask id="Profile" name="Войти в систему и заполнить профиль">
+      <incoming>Start_Profile</incoming>
+      <outgoing>Profile_Rules</outgoing>
+    </userTask>
+    <serviceTask id="Rules" name="Подобрать процедуры по профилю">
+      <incoming>Profile_Rules</incoming>
+      <outgoing>Rules_Plan</outgoing>
+    </serviceTask>
+    <serviceTask id="Plan" name="Сформировать чек-лист со сроками">
+      <incoming>Rules_Plan</incoming>
+      <outgoing>Plan_Cache</outgoing>
+    </serviceTask>
+    <serviceTask id="Cache" name="Сохранить инструкции и чек-лист офлайн">
+      <incoming>Plan_Cache</incoming>
+      <outgoing>Cache_Alerts</outgoing>
+    </serviceTask>
+    <serviceTask id="Alerts" name="Настроить локальные напоминания">
+      <incoming>Cache_Alerts</incoming>
+      <outgoing>Alerts_Read</outgoing>
+    </serviceTask>
+    <userTask id="Read" name="Открыть инструкцию на устройстве">
+      <incoming>Done_Read</incoming>
+      <incoming>Alerts_Read</incoming>
+      <outgoing>Read_Do</outgoing>
+    </userTask>
+    <manualTask id="Do" name="Подготовить документы и пройти процедуру">
+      <incoming>Read_Do</incoming>
+      <outgoing>Do_Mark</outgoing>
+    </manualTask>
+    <userTask id="Mark" name="Отметить задачу выполненной">
+      <incoming>Do_Mark</incoming>
+      <outgoing>Mark_Save</outgoing>
+    </userTask>
+    <serviceTask id="Save" name="Сохранить отметку в локальной БД">
+      <incoming>Mark_Save</incoming>
+      <outgoing>Save_Queue</outgoing>
+    </serviceTask>
+    <serviceTask id="Queue" name="Добавить изменение в очередь отправки">
+      <incoming>Save_Queue</incoming>
+      <outgoing>Queue_Fork</outgoing>
+    </serviceTask>
+    <parallelGateway id="Fork">
+      <incoming>Queue_Fork</incoming>
+      <outgoing>Fork_Net</outgoing>
+      <outgoing>Fork_Done</outgoing>
+    </parallelGateway>
+    <exclusiveGateway id="Net" name="Есть связь?">
+      <incoming>Fork_Net</incoming>
+      <outgoing>Net_Join</outgoing>
+      <outgoing>Net_Wait</outgoing>
+    </exclusiveGateway>
+    <intermediateCatchEvent id="Wait" name="Связь восстановлена">
+      <incoming>Net_Wait</incoming>
+      <conditionalEventDefinition id="Connectivity">
+        <condition>Сеть доступна</condition>
+      </conditionalEventDefinition>
+      <outgoing>Wait_Join</outgoing>
+    </intermediateCatchEvent>
+    <exclusiveGateway id="Join">
+      <incoming>Wait_Join</incoming>
+      <incoming>Net_Join</incoming>
+      <outgoing>Join_Sync</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="Sync" name="Синхронизировать данные через API">
+      <incoming>Join_Sync</incoming>
+      <outgoing>Sync_Sent</outgoing>
+    </serviceTask>
+    <exclusiveGateway id="Done" name="Все задачи выполнены?">
+      <incoming>Fork_Done</incoming>
+      <outgoing>Done_End</outgoing>
+      <outgoing>Done_Read</outgoing>
+    </exclusiveGateway>
+    <endEvent id="End" name="Процедуры пройдены">
+      <incoming>Done_End</incoming>
+    </endEvent>
+    <endEvent id="Sent" name="Прогресс сохранён на сервере">
+      <incoming>Sync_Sent</incoming>
+    </endEvent>
+    <sequenceFlow id="Start_Profile" sourceRef="Start" targetRef="Profile" />
+    <sequenceFlow id="Profile_Rules" sourceRef="Profile" targetRef="Rules" />
+    <sequenceFlow id="Rules_Plan" sourceRef="Rules" targetRef="Plan" />
+    <sequenceFlow id="Plan_Cache" sourceRef="Plan" targetRef="Cache" />
+    <sequenceFlow id="Cache_Alerts" sourceRef="Cache" targetRef="Alerts" />
+    <sequenceFlow id="Alerts_Read" sourceRef="Alerts" targetRef="Read" />
+    <sequenceFlow id="Read_Do" sourceRef="Read" targetRef="Do" />
+    <sequenceFlow id="Do_Mark" sourceRef="Do" targetRef="Mark" />
+    <sequenceFlow id="Mark_Save" sourceRef="Mark" targetRef="Save" />
+    <sequenceFlow id="Save_Queue" sourceRef="Save" targetRef="Queue" />
+    <sequenceFlow id="Queue_Fork" sourceRef="Queue" targetRef="Fork" />
+    <sequenceFlow id="Fork_Net" sourceRef="Fork" targetRef="Net" />
+    <sequenceFlow id="Fork_Done" sourceRef="Fork" targetRef="Done" />
+    <sequenceFlow id="Net_Join" sourceRef="Net" targetRef="Join" name="Да" />
+    <sequenceFlow id="Net_Wait" sourceRef="Net" targetRef="Wait" name="Нет" />
+    <sequenceFlow id="Wait_Join" sourceRef="Wait" targetRef="Join" />
+    <sequenceFlow id="Join_Sync" sourceRef="Join" targetRef="Sync" />
+    <sequenceFlow id="Sync_Sent" sourceRef="Sync" targetRef="Sent" />
+    <sequenceFlow id="Done_End" sourceRef="Done" targetRef="End" name="Да" />
+    <sequenceFlow id="Done_Read" sourceRef="Done" targetRef="Read" name="Нет" />
+  </process>
+  <bpmndi:BPMNDiagram id="TO_BE" name="TO-BE — Подготовка к приезду и прохождение процедур">
+    <bpmndi:BPMNPlane id="Plane" bpmnElement="Collab">
+      <bpmndi:BPMNShape id="Pool_di" bpmnElement="Pool" isHorizontal="true">
+        <dc:Bounds x="90" y="55" width="1020" height="580" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="146" y="121" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="121" y="165" width="86" height="35" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Profile_di" bpmnElement="Profile">
+        <dc:Bounds x="227" y="101" width="136" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Rules_di" bpmnElement="Rules">
+        <dc:Bounds x="397" y="101" width="136" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Plan_di" bpmnElement="Plan">
+        <dc:Bounds x="567" y="101" width="136" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Cache_di" bpmnElement="Cache">
+        <dc:Bounds x="737" y="101" width="136" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Alerts_di" bpmnElement="Alerts">
+        <dc:Bounds x="907" y="101" width="136" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Read_di" bpmnElement="Read">
+        <dc:Bounds x="907" y="267" width="136" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Do_di" bpmnElement="Do">
+        <dc:Bounds x="737" y="267" width="136" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Mark_di" bpmnElement="Mark">
+        <dc:Bounds x="567" y="267" width="136" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Save_di" bpmnElement="Save">
+        <dc:Bounds x="397" y="267" width="136" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_di" bpmnElement="Queue">
+        <dc:Bounds x="227" y="267" width="136" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fork_di" bpmnElement="Fork">
+        <dc:Bounds x="270" y="384" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Net_di" bpmnElement="Net">
+        <dc:Bounds x="270" y="509" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="185" y="521" width="90" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Wait_di" bpmnElement="Wait">
+        <dc:Bounds x="434" y="516" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="407" y="559" width="90" height="35" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Join_di" bpmnElement="Join">
+        <dc:Bounds x="565" y="509" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sync_di" bpmnElement="Sync">
+        <dc:Bounds x="690" y="496" width="136" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Done_di" bpmnElement="Done">
+        <dc:Bounds x="565" y="384" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="545" y="358" width="90" height="32" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_di" bpmnElement="End">
+        <dc:Bounds x="740" y="391" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="711" y="433" width="94" height="34" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sent_di" bpmnElement="Sent">
+        <dc:Bounds x="957" y="516" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="930" y="560" width="90" height="45" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Start_Profile_di" bpmnElement="Start_Profile">
+        <di:waypoint x="182" y="139" />
+        <di:waypoint x="227" y="139" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Profile_Rules_di" bpmnElement="Profile_Rules">
+        <di:waypoint x="363" y="139" />
+        <di:waypoint x="397" y="139" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Rules_Plan_di" bpmnElement="Rules_Plan">
+        <di:waypoint x="533" y="139" />
+        <di:waypoint x="567" y="139" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Plan_Cache_di" bpmnElement="Plan_Cache">
+        <di:waypoint x="703" y="139" />
+        <di:waypoint x="737" y="139" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Cache_Alerts_di" bpmnElement="Cache_Alerts">
+        <di:waypoint x="873" y="139" />
+        <di:waypoint x="907" y="139" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Alerts_Read_di" bpmnElement="Alerts_Read">
+        <di:waypoint x="975" y="177" />
+        <di:waypoint x="975" y="267" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Read_Do_di" bpmnElement="Read_Do">
+        <di:waypoint x="907" y="305" />
+        <di:waypoint x="873" y="305" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Do_Mark_di" bpmnElement="Do_Mark">
+        <di:waypoint x="737" y="305" />
+        <di:waypoint x="703" y="305" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Mark_Save_di" bpmnElement="Mark_Save">
+        <di:waypoint x="567" y="305" />
+        <di:waypoint x="533" y="305" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Save_Queue_di" bpmnElement="Save_Queue">
+        <di:waypoint x="397" y="305" />
+        <di:waypoint x="363" y="305" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_Fork_di" bpmnElement="Queue_Fork">
+        <di:waypoint x="295" y="343" />
+        <di:waypoint x="295" y="384" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fork_Net_di" bpmnElement="Fork_Net">
+        <di:waypoint x="295" y="434" />
+        <di:waypoint x="295" y="509" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fork_Done_di" bpmnElement="Fork_Done">
+        <di:waypoint x="320" y="409" />
+        <di:waypoint x="565" y="409" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Net_Join_di" bpmnElement="Net_Join">
+        <di:waypoint x="295" y="559" />
+        <di:waypoint x="295" y="609" />
+        <di:waypoint x="590" y="609" />
+        <di:waypoint x="590" y="559" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="365" y="589" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Net_Wait_di" bpmnElement="Net_Wait">
+        <di:waypoint x="320" y="534" />
+        <di:waypoint x="434" y="534" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="365" y="512" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Wait_Join_di" bpmnElement="Wait_Join">
+        <di:waypoint x="470" y="534" />
+        <di:waypoint x="565" y="534" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Join_Sync_di" bpmnElement="Join_Sync">
+        <di:waypoint x="615" y="534" />
+        <di:waypoint x="690" y="534" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Sync_Sent_di" bpmnElement="Sync_Sent">
+        <di:waypoint x="826" y="534" />
+        <di:waypoint x="957" y="534" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Done_End_di" bpmnElement="Done_End">
+        <di:waypoint x="615" y="409" />
+        <di:waypoint x="740" y="409" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="665" y="389" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Done_Read_di" bpmnElement="Done_Read">
+        <di:waypoint x="590" y="434" />
+        <di:waypoint x="590" y="472" />
+        <di:waypoint x="975" y="472" />
+        <di:waypoint x="975" y="343" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="885" y="451" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

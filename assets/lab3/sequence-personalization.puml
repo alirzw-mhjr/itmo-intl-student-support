@@ -1,0 +1,60 @@
+@startuml
+hide footbox
+skinparam dpi 125
+skinparam shadowing false
+skinparam defaultFontColor #153650
+skinparam sequence {
+ ParticipantBackgroundColor #E6F2FC
+ ParticipantBorderColor #215882
+ ParticipantFontStyle bold
+ ArrowColor #24577D
+ LifeLineBorderColor #7595AE
+ GroupBorderColor #5081A0
+ GroupBackgroundColor #E3EFF9
+ DividerBackgroundColor #DCEFFA
+ DividerBorderColor #93B6D1
+}
+title Формирование персонализированного чек-листа
+actor "Студент" as S
+boundary "Веб-приложение" as W
+box "Серверное приложение" #F4F9FD
+participant "REST API" as A
+control "Модуль профиля" as P
+control "Модуль чек-листов" as C
+control "Модуль правил" as R
+end box
+database "PostgreSQL" as D
+== 1. Проверка профиля ==
+S -> W : Заполняет профиль
+W -> A : POST /checklists\nДанные профиля
+A -> A : Проверить сессию и роль STUDENT
+A -> P : Проверить поля профиля
+P --> A : Результат проверки
+alt Данные некорректны
+ A --> W : 422 · Ошибки полей
+ W --> S : Показать, что исправить
+else Профиль корректен
+ A -> P : Сохранить профиль студента
+ P -> D : Записать student_profiles
+ D --> P : Профиль сохранён
+ P --> A : Проверенный профиль
+ == 2. Подбор процедур и расчёт сроков ==
+ A -> C : Сформировать чек-лист для пользователя
+ C -> R : Подобрать задачи по профилю
+ R -> D : Получить действующие правила,\nшаблоны и инструкции
+ D --> R : Условия, сроки и материалы
+ loop Для каждого действующего правила
+  R -> R : Сопоставить criteria с гражданством,\nвизовым статусом, жильём и сроком пребывания
+  opt Условия выполнены
+   R -> R : Рассчитать due_date по дате приезда\nи deadline_policy, добавить задачу
+  end
+ end
+ R --> C : Задачи, сроки и инструкции
+ == 3. Сохранение и выдача чек-листа ==
+ C -> D : Сохранить checklists и checklist_items в одной транзакции
+ D --> C : Идентификаторы чек-листа и задач
+ C --> A : Персональный чек-лист
+ A --> W : 201 Created · Чек-лист (JSON)
+ W --> S : Показать задачи, сроки\nи инструкции
+end
+@enduml
